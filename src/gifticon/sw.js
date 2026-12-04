@@ -1,7 +1,7 @@
 /* 기프티콘 보관함 서비스워커: 오프라인 실행, 공유받기, 백그라운드 유효기간 확인 */
 importScripts('./core.js');
 
-const CACHE = 'gifticon-v2';
+const CACHE = 'gifticon-v3';
 const ASSETS = ['./', './index.html', './app.js', './core.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

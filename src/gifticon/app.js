@@ -79,7 +79,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 async function reload() {
   state.items = await GB.allItems();
   render();
-  GB.checkAndNotify(await swReg());
+  swReg().then(reg => GB.checkAndNotify(reg)).catch(() => {}); // 화면 갱신은 알림 확인을 기다리지 않음
 }
 
 /* ───────── 보관함 목록 ───────── */
@@ -114,7 +114,7 @@ function render() {
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
-      <div class="ex">~ ${fmt(it.expiry)}</div></div></button>`;
+      <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
   }).join('');
 
   const empty = $('#empty');
@@ -298,7 +298,11 @@ function openDetail(id) {
     ${u ? `<img class="det-img" src="${u}" alt="기프티콘 이미지" id="detImg"><p class="hint" style="text-align:center">이미지를 누르면 크게 보여요 · 매장에서 화면 밝기를 올려주세요</p>` : ''}
     <div class="det-h">${catEmoji(it)} ${CAT[catOf(it)].name} · ${esc(it.brand || '브랜드 미입력')}</div>
     <div class="det-n">${esc(it.name || '상품명 미입력')}</div>
-    <div class="det-d"><span class="dd ${dd.cls}">${dd.txt}</span><span>~ ${fmt(it.expiry)} 까지</span></div>
+    <div class="det-d"><span class="dd ${dd.cls}">${dd.txt}</span><span>~ ${fmt(it.expiry)} 까지</span>${it.extendable ? '<span class="ext-tag">연장 가능</span>' : ''}</div>
+    ${it.extendable && !it.used ? `<div class="ext-box">
+      <button class="btn wide" id="detExtend">📅 유효기간 연장했어요</button>
+      ${(it.extensions || []).length ? `<p class="hint">처음 유효기간 ${fmt(it.extensions[0].from)} · ${it.extensions.length}번 연장 (${it.extensions.map(x => `${fmt(x.from)} → ${fmt(x.to)}`).join(', ')})</p>` : '<p class="hint">카카오톡 선물하기 등에서 먼저 연장한 뒤 눌러서 새 날짜를 적어주세요.</p>'}
+    </div>` : ''}
     ${it.code ? `<div class="code"><span>${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</span><button id="copyCode">복사</button></div>` : ''}
     ${it.memo ? `<div class="memo">${esc(it.memo)}</div>` : ''}
     <button class="btn danger wide" id="detDel">삭제</button>`;
@@ -314,6 +318,7 @@ $('#detBody').addEventListener('click', async e => {
   if (e.target.id === 'copyCode') {
     try { await navigator.clipboard.writeText(it.code); toast('쿠폰 번호를 복사했어요'); } catch { toast('복사하지 못했어요'); }
   }
+  if (e.target.id === 'detExtend') openExtend(it);
   if (e.target.id === 'detDel') {
     if (!confirm(`'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
     await GB.delItem(it.id);
@@ -333,6 +338,34 @@ $('#detCal').onclick = () => $('#calSheet').showModal();
 $('#calIcs').onclick = () => { const it = state.items.find(i => i.id === curId); $('#calSheet').close(); downloadICS([it], `${GB.label(it)}.ics`.replace(/[\\/:*?"<>|]/g, '')); };
 $('#calGoogle').onclick = () => { const it = state.items.find(i => i.id === curId); $('#calSheet').close(); window.open(googleCalURL(it), '_blank'); };
 $('#calCancel').onclick = () => $('#calSheet').close();
+
+/* ───────── 유효기간 연장 ───────── */
+function openExtend(it) {
+  const base = it.expiry || GB.todayStr();
+  $('#extFrom').textContent = fmt(base);
+  $('#extDate').value = addDays(base, 90);
+  $('#extDate').min = addDays(base, 1);
+  $('#extSheet').showModal();
+}
+$('#extQuick').addEventListener('click', e => {
+  const n = +e.target.dataset.add;
+  const it = state.items.find(i => i.id === curId);
+  if (n) $('#extDate').value = addDays(it.expiry || GB.todayStr(), n);
+});
+$('#extCancel').onclick = () => $('#extSheet').close();
+$('#extSave').onclick = async () => {
+  const it = state.items.find(i => i.id === curId);
+  const to = $('#extDate').value;
+  if (!to || (it.expiry && to <= it.expiry)) return toast('지금 유효기간보다 뒤 날짜를 골라주세요');
+  it.extensions = [...(it.extensions || []), { from: it.expiry, to, at: GB.todayStr() }];
+  it.expiry = to;
+  await GB.putItem(it);
+  $('#extSheet').close();
+  await reload();
+  openDetail(it.id);
+  toast(`${fmt(to)}까지 연장했어요 · D-${GB.daysLeft(to)}`);
+  setTimeout(() => { if (confirm('휴대폰 캘린더에도 바뀐 날짜를 넣을까요?')) $('#calSheet').showModal(); }, 400);
+};
 
 function showFull(src) {
   const d = document.createElement('div');
@@ -380,6 +413,7 @@ function openEdit(item, file) {
   $('#fName').value = editing.name || '';
   $('#fCode').value = editing.code || '';
   $('#fMemo').value = editing.memo || '';
+  $('#fExt').checked = !!editing.extendable;
   catTouched = !!CAT[editing.category];
   setCatRadio(catTouched ? editing.category : guessCat(editing.brand, editing.name));
   $('#editSkip').hidden = !queue.length;
@@ -412,6 +446,7 @@ $('#editForm').addEventListener('submit', async e => {
     code: $('#fCode').value.replace(/[^\dA-Za-z-]/g, ''),
     memo: $('#fMemo').value.trim(),
     category: ($('#fCat input:checked') || {}).value || 'etc',
+    extendable: $('#fExt').checked,
   });
   if (!editing.expiry) { $('#fExpiry').focus(); return toast('유효기간을 입력해 주세요'); }
   await GB.putItem(editing);
@@ -463,6 +498,7 @@ async function runOCR(file) {
     if (r.brand && !$('#fBrand').value) { $('#fBrand').value = r.brand; filled.push('브랜드'); }
     if (r.name && !$('#fName').value) { $('#fName').value = r.name; filled.push('상품명'); }
     if (r.code && !$('#fCode').value) { $('#fCode').value = r.code; filled.push('번호'); }
+    if (r.extendable && !$('#fExt').checked) { $('#fExt').checked = true; filled.push('연장 가능'); }
     autoCat();
     msg.className = filled.length ? 'ocr ok' : 'ocr';
     msg.textContent = filled.length
@@ -520,6 +556,8 @@ function parseGifticon(raw) {
   // "유효기간 90일" 같은 경우는 날짜가 없으니 비워둠
 
   for (const [name, rx] of BRANDS) if (rx.test(text) || rx.test(flat)) { res.brand = name; break; }
+  // 카카오톡 선물하기 교환권이나 '연장' 안내가 있으면 연장 가능으로 표시
+  if (/연장/.test(flat) || /카카오톡선물|kakaotalk|선물하기/i.test(flat)) res.extendable = true;
 
   // 바코드/쿠폰 번호: 숫자 10~20자리 (띄어쓰기·하이픈 허용)
   const codes = (text.match(/\d[\d -]{8,26}\d/g) || [])
@@ -619,7 +657,9 @@ $('#installBtn').onclick = async () => { if (!installEvt) return; installEvt.pro
 let regP = null;
 function swReg() {
   if (!('serviceWorker' in navigator)) return Promise.resolve(null);
-  return regP ||= navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(() => null);
+  return regP ||= navigator.serviceWorker.register('sw.js')
+    .then(() => Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 5000))]))
+    .catch(() => null);
 }
 
 async function takeShared() {

@@ -121,6 +121,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 .code span{flex:1;font:700 1.1rem/1.3 ui-monospace,Menlo,monospace;letter-spacing:.05em;word-break:break-all}
 .code button{border:0;background:var(--soft);color:var(--accent-d);border-radius:8px;padding:6px 10px;font-weight:700}
 .memo{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line)}
+.ext-tag{font-size:.75rem;font-weight:700;color:var(--accent-d);background:var(--soft);border-radius:999px;padding:2px 8px}
+.ext-box{margin-bottom:12px}.ext-box .hint{margin:6px 2px 0}
+.ext-mini{color:var(--accent-d);font-weight:700}
+.ext-chk{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:.9rem}
+.ext-chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+.ext-chk small{color:var(--sub)}
+#extDate{margin-bottom:4px}
 .used-banner{background:var(--gray);color:#fff;text-align:center;border-radius:10px;padding:6px;font-weight:700;margin-bottom:10px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2a211dee;color:#fff;padding:10px 16px;border-radius:999px;font-size:.9rem;z-index:100;max-width:90%;text-align:center;pointer-events:none;transition:opacity .3s}
 .chk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
@@ -253,6 +260,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <button type="button" data-add="90">+90일</button>
         <button type="button" data-add="365">+1년</button>
       </div>
+      <label class="ext-chk"><input type="checkbox" id="fExt"> <span><b>유효기간 연장이 되는 기프티콘이에요</b><br><small>카카오톡 선물하기 등 · 만료가 다가오면 연장하라고 알려드려요</small></span></label>
       <label class="l">브랜드 / 교환처</label>
       <input class="f" id="fBrand" placeholder="예) 스타벅스" list="brandList" autocomplete="off">
       <datalist id="brandList"></datalist>
@@ -282,6 +290,22 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <button class="btn pri" id="detUse">사용 완료</button>
     </div>
   </div>
+</dialog>
+
+<!-- 유효기간 연장 -->
+<dialog id="extSheet" class="sheet">
+  <h3>유효기간 연장</h3>
+  <p class="hint" style="margin-top:-6px">지금 유효기간 <b id="extFrom"></b> → 새 유효기간</p>
+  <input class="f" type="date" id="extDate">
+  <div class="quick" id="extQuick">
+    <button type="button" data-add="30">+30일</button>
+    <button type="button" data-add="60">+60일</button>
+    <button type="button" data-add="90">+90일</button>
+    <button type="button" data-add="365">+1년</button>
+  </div>
+  <p class="hint">선물한 곳(카카오톡 선물하기 선물함 등)에서 연장한 다음, 바뀐 날짜를 넣어주세요. 알림도 새 날짜에 맞춰 다시 와요.</p>
+  <button class="btn pri wide" id="extSave">연장 저장</button>
+  <button class="btn ghost wide" id="extCancel">닫기</button>
 </dialog>
 
 <!-- 캘린더 추가 방법 -->

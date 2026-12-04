@@ -74,7 +74,8 @@ const GB = (() => {
       const key = `${it.id}:${dl}`;
       if (!settings.days.includes(dl) || notified[key]) continue;
       await reg.showNotification(dl === 0 ? `오늘 마감: ${label(it)}` : `D-${dl} ${label(it)}`, {
-        body: dl === 0 ? '오늘까지 사용해야 해요!' : `유효기간 ${it.expiry.replace(/-/g, '.')}까지 · ${dl}일 남았어요`,
+        body: (dl === 0 ? '오늘까지 사용해야 해요!' : `유효기간 ${it.expiry.replace(/-/g, '.')}까지 · ${dl}일 남았어요`)
+          + (it.extendable ? ' · 못 쓸 것 같으면 지금 연장하세요' : ''),
         tag: it.id,
         icon: 'icon-192.png',
         badge: 'icon-192.png',
