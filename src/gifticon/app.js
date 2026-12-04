@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const state = { items: [], filter: 'active', q: '', tab: 'list', month: new Date(), selDay: null, settings: null };
+const state = { items: [], filter: 'active', cat: 'all', q: '', tab: 'list', month: new Date(), selDay: null, settings: null };
 const urls = new Map();
 
 /* ───────── 공통 ───────── */
@@ -43,6 +43,37 @@ function status(it) {
   if (dl !== null && dl < 0) return 'expired';
   return 'active';
 }
+/* ───────── 카테고리 ───────── */
+const CATS = [
+  ['cafe', '카페', '☕'], ['dessert', '디저트·베이커리', '🍰'], ['food', '외식·배달', '🍗'], ['cvs', '편의점', '🏪'],
+  ['shop', '쇼핑·상품권', '🛍️'], ['culture', '영화·문화', '🎬'], ['etc', '기타', '🎁'],
+];
+const CAT = Object.fromEntries(CATS.map(([id, name, emoji]) => [id, { name, emoji }]));
+const BRAND_CAT = {
+  cafe: ['스타벅스', '투썸플레이스', '이디야커피', '메가MGC커피', '컴포즈커피', '빽다방', '폴바셋', '할리스', '커피빈', '파스쿠찌', '공차'],
+  dessert: ['배스킨라빈스', '던킨', '파리바게뜨', '뚜레쥬르', '설빙'],
+  food: ['맥도날드', '버거킹', '롯데리아', 'KFC', '맘스터치', 'BBQ', 'BHC', '교촌치킨', '굽네치킨', '도미노피자', '피자헛', '배달의민족', '요기요', '아웃백', '빕스'],
+  cvs: ['CU', 'GS25', '세븐일레븐', '이마트24'],
+  shop: ['올리브영', '다이소', '이마트', '신세계상품권', '네이버페이', '컬처랜드'],
+  culture: ['CGV', '메가박스', '롯데시네마', '교보문고'],
+};
+function guessCat(brand = '', name = '') {
+  if (brand) {
+    const known = BRANDS.find(([n, rx]) => n === brand || rx.test(brand));
+    if (known) for (const [c, list] of Object.entries(BRAND_CAT)) if (list.includes(known[0])) return c;
+  }
+  const t = `${brand} ${name}`;
+  if (/커피|카페|라떼|아메리카노|음료|티\b|스무디|프라푸치노/.test(t)) return 'cafe';
+  if (/케이크|케익|아이스크림|도넛|빵|베이커리|마카롱|빙수|디저트|쿠키/.test(t)) return 'dessert';
+  if (/치킨|피자|버거|햄버거|세트|식사|레스토랑|떡볶이|족발|보쌈|배달|뷔페|식당/.test(t)) return 'food';
+  if (/편의점|우유|삼각김밥|도시락/.test(t)) return 'cvs';
+  if (/상품권|기프트카드|금액권|포인트|화장품|마트|백화점/.test(t)) return 'shop';
+  if (/영화|관람|시네마|도서|책|공연|문화/.test(t)) return 'culture';
+  return 'etc';
+}
+const catOf = it => (CAT[it.category] ? it.category : guessCat(it.brand, it.name));
+const catEmoji = it => CAT[catOf(it)].emoji;
+
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 async function reload() {
@@ -66,9 +97,11 @@ function render() {
     if (state.filter === 'soon' && !(st === 'active' && GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7)) return false;
     if (state.filter === 'used' && st !== 'used') return false;
     if (state.filter === 'expired' && st !== 'expired') return false;
-    if (q && !`${i.brand}${i.name}${i.memo}`.toLowerCase().replace(/\s+/g, '').includes(q)) return false;
+    if (state.cat !== 'all' && catOf(i) !== state.cat) return false;
+    if (q && !`${i.brand}${i.name}${i.memo}${CAT[catOf(i)].name}`.toLowerCase().replace(/\s+/g, '').includes(q)) return false;
     return true;
   });
+  renderCats(its, q);
   const rank = { active: 0, expired: 1, used: 2 };
   list.sort((a, b) => rank[status(a)] - rank[status(b)]
     || (status(a) === 'active' ? (a.expiry || '9999').localeCompare(b.expiry || '9999') : (b.expiry || '').localeCompare(a.expiry || '')));
@@ -78,8 +111,8 @@ function render() {
     const u = imgURL(it);
     return `<button class="gc ${status(it) !== 'active' ? 'dim' : ''}" data-id="${it.id}">
       <span class="dd ${dd.cls}">${dd.txt}</span>
-      <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🎁'}</div>
-      <div class="bd"><div class="br">${esc(it.brand || '브랜드 미입력')}</div>
+      <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
+      <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
       <div class="ex">~ ${fmt(it.expiry)}</div></div></button>`;
   }).join('');
@@ -99,6 +132,27 @@ function render() {
 $('#grid').addEventListener('click', e => {
   const b = e.target.closest('.gc');
   if (b) openDetail(b.dataset.id);
+});
+function matchStatus(i) {
+  const st = status(i);
+  if (state.filter === 'all') return true;
+  if (state.filter === 'soon') return st === 'active' && GB.daysLeft(i.expiry) !== null && GB.daysLeft(i.expiry) <= 7;
+  return st === state.filter;
+}
+function renderCats(its, q) {
+  const base = its.filter(i => matchStatus(i) && (!q || `${i.brand}${i.name}${i.memo}${CAT[catOf(i)].name}`.toLowerCase().replace(/\s+/g, '').includes(q)));
+  const cnt = {};
+  for (const i of base) cnt[catOf(i)] = (cnt[catOf(i)] || 0) + 1;
+  $('#cats').innerHTML = `<button data-c="all" class="${state.cat === 'all' ? 'on' : ''}">전체 ${base.length}</button>` +
+    CATS.filter(([id]) => cnt[id] || state.cat === id)
+      .map(([id, name, emoji]) => `<button data-c="${id}" class="${state.cat === id ? 'on' : ''}">${emoji} ${name} ${cnt[id] || 0}</button>`).join('');
+  $('#cats').hidden = !its.length;
+}
+$('#cats').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  state.cat = state.cat === b.dataset.c ? 'all' : b.dataset.c;
+  render();
 });
 $('#filter').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -151,7 +205,7 @@ function renderCal() {
   const head = state.selDay ? `${fmt(state.selDay)} 만료` : `${mo + 1}월에 만료되는 기프티콘`;
   $('#dayList').innerHTML = `<p class="hint" style="margin:0 0 6px">${head} · ${shown.length}개</p>` + shown.map(it => {
     const u = imgURL(it), dd = ddInfo(it);
-    return `<button class="li" data-id="${it.id}"><span class="t" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : '🎁'}</span>
+    return `<button class="li" data-id="${it.id}"><span class="t" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</span>
       <span class="x"><b>${esc(GB.label(it))}</b><small>${fmt(it.expiry)} · ${dd.txt}</small></span></button>`;
   }).join('');
   $('#calDays').textContent = daysText();
@@ -242,7 +296,7 @@ function openDetail(id) {
   $('#detBody').innerHTML = `
     ${it.used ? `<div class="used-banner">${it.usedAt ? fmt(it.usedAt) + '에 ' : ''}사용 완료한 기프티콘</div>` : ''}
     ${u ? `<img class="det-img" src="${u}" alt="기프티콘 이미지" id="detImg"><p class="hint" style="text-align:center">이미지를 누르면 크게 보여요 · 매장에서 화면 밝기를 올려주세요</p>` : ''}
-    <div class="det-h">${esc(it.brand || '브랜드 미입력')}</div>
+    <div class="det-h">${catEmoji(it)} ${CAT[catOf(it)].name} · ${esc(it.brand || '브랜드 미입력')}</div>
     <div class="det-n">${esc(it.name || '상품명 미입력')}</div>
     <div class="det-d"><span class="dd ${dd.cls}">${dd.txt}</span><span>~ ${fmt(it.expiry)} 까지</span></div>
     ${it.code ? `<div class="code"><span>${esc(it.code.replace(/(\d{4})(?=\d)/g, '$1 '))}</span><button id="copyCode">복사</button></div>` : ''}
@@ -299,7 +353,13 @@ document.addEventListener('paste', e => {
   if (files.length) addFiles(files);
 });
 
-let queue = [], editing = null, ocrToken = 0;
+let queue = [], editing = null, ocrToken = 0, catTouched = false;
+$('#fCat').innerHTML = CATS.map(([id, name, emoji]) => `<label><input type="radio" name="cat" value="${id}">${emoji} ${name}</label>`).join('');
+function setCatRadio(id) { const r = $(`#fCat input[value="${id}"]`); if (r) r.checked = true; }
+function autoCat() { if (!catTouched) setCatRadio(guessCat($('#fBrand').value.trim(), $('#fName').value.trim())); }
+$('#fCat').addEventListener('change', () => (catTouched = true));
+$('#fBrand').addEventListener('input', autoCat);
+$('#fName').addEventListener('input', autoCat);
 function addFiles(files) {
   files = files.filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
@@ -320,6 +380,8 @@ function openEdit(item, file) {
   $('#fName').value = editing.name || '';
   $('#fCode').value = editing.code || '';
   $('#fMemo').value = editing.memo || '';
+  catTouched = !!CAT[editing.category];
+  setCatRadio(catTouched ? editing.category : guessCat(editing.brand, editing.name));
   $('#editSkip').hidden = !queue.length;
   $('#editSave').textContent = queue.length ? '저장하고 다음' : '저장';
   const img = $('#editImg');
@@ -349,6 +411,7 @@ $('#editForm').addEventListener('submit', async e => {
     name: $('#fName').value.trim(),
     code: $('#fCode').value.replace(/[^\dA-Za-z-]/g, ''),
     memo: $('#fMemo').value.trim(),
+    category: ($('#fCat input:checked') || {}).value || 'etc',
   });
   if (!editing.expiry) { $('#fExpiry').focus(); return toast('유효기간을 입력해 주세요'); }
   await GB.putItem(editing);
@@ -400,6 +463,7 @@ async function runOCR(file) {
     if (r.brand && !$('#fBrand').value) { $('#fBrand').value = r.brand; filled.push('브랜드'); }
     if (r.name && !$('#fName').value) { $('#fName').value = r.name; filled.push('상품명'); }
     if (r.code && !$('#fCode').value) { $('#fCode').value = r.code; filled.push('번호'); }
+    autoCat();
     msg.className = filled.length ? 'ocr ok' : 'ocr';
     msg.textContent = filled.length
       ? `✨ 자동으로 채웠어요 (${filled.join('·')}). 맞는지 확인해 주세요.`

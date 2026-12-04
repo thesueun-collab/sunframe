@@ -39,6 +39,9 @@ header h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--sub)}
 .search{width:100%;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .seg{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
 .seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;white-space:nowrap}
+.seg.cats{margin-top:-4px}
+.seg.cats button{font-size:.85rem;padding:5px 12px}
+.seg.cats button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .seg button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -156,6 +159,7 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <button data-f="expired">기간 지남</button>
       <button data-f="all">전체</button>
     </div>
+    <div class="seg cats" id="cats" hidden></div>
     <div class="grid" id="grid"></div>
     <div class="empty" id="empty" hidden></div>
   </section>
@@ -252,6 +256,8 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <label class="l">브랜드 / 교환처</label>
       <input class="f" id="fBrand" placeholder="예) 스타벅스" list="brandList" autocomplete="off">
       <datalist id="brandList"></datalist>
+      <label class="l">카테고리 <small>(브랜드를 보고 자동으로 골라요)</small></label>
+      <div class="chk" id="fCat"></div>
       <label class="l">상품명</label>
       <input class="f" id="fName" placeholder="예) 아이스 카페 아메리카노 T">
       <label class="l">바코드 / 쿠폰 번호 <small>(선택)</small></label>
