@@ -1,8 +1,38 @@
 {
   "rewrites": [
-    { "source": "/stats", "destination": "/stats.html" },
-    { "source": "/poster", "destination": "/poster.html" },
-    { "source": "/demo", "destination": "/demo.html" },
-    { "source": "/slides", "destination": "/slides.html" }
+    {
+      "source": "/stats",
+      "destination": "/stats.html"
+    },
+    {
+      "source": "/poster",
+      "destination": "/poster.html"
+    },
+    {
+      "source": "/demo",
+      "destination": "/demo.html"
+    },
+    {
+      "source": "/slides",
+      "destination": "/slides.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/gifticon",
+      "destination": "/gifticon/",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/gifticon/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
   ]
 }
