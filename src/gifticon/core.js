@@ -75,6 +75,7 @@ const GB = (() => {
       if (!settings.days.includes(dl) || notified[key]) continue;
       await reg.showNotification(dl === 0 ? `오늘 마감: ${label(it)}` : `D-${dl} ${label(it)}`, {
         body: (dl === 0 ? '오늘까지 사용해야 해요!' : `유효기간 ${it.expiry.replace(/-/g, '.')}까지 · ${dl}일 남았어요`)
+          + (it.isAmount && it.balance > 0 ? ` · ${Number(it.balance).toLocaleString('ko-KR')}원 남음` : '')
           + (it.extendable ? ' · 못 쓸 것 같으면 지금 연장하세요' : ''),
         tag: it.id,
         icon: 'icon-192.png',

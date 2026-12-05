@@ -28,6 +28,8 @@ function addDays(ymd, n) {
   const [y, m, d] = ymd.split('-').map(Number);
   return GB.todayStr(new Date(y, m - 1, d + n));
 }
+const won = n => `${Number(n || 0).toLocaleString('ko-KR')}원`;
+const toNum = v => Number(String(v || '').replace(/[^\d]/g, '')) || 0;
 function fmt(ymd) { if (!ymd) return '기한 없음'; const [y, m, d] = ymd.split('-'); return `${y}.${m}.${d}`; }
 function ddInfo(it) {
   if (it.used) return { txt: '사용완료', cls: 'off' };
@@ -98,7 +100,7 @@ function render() {
     if (state.filter === 'used' && st !== 'used') return false;
     if (state.filter === 'expired' && st !== 'expired') return false;
     if (state.cat !== 'all' && catOf(i) !== state.cat) return false;
-    if (q && !`${i.brand}${i.name}${i.memo}${CAT[catOf(i)].name}`.toLowerCase().replace(/\s+/g, '').includes(q)) return false;
+    if (q && !`${i.brand}${i.name}${i.memo}${CAT[catOf(i)].name}${i.isAmount ? '금액권' : ''}`.toLowerCase().replace(/\s+/g, '').includes(q)) return false;
     return true;
   });
   renderCats(its, q);
@@ -114,6 +116,7 @@ function render() {
       <div class="th" style="${u ? `background-image:url('${u}')` : ''}">${u ? '' : catEmoji(it)}</div>
       <div class="bd"><div class="br">${catEmoji(it)} ${esc(it.brand || '브랜드 미입력')}</div>
       <div class="nm">${esc(it.name || '상품명 미입력')}</div>
+      ${it.isAmount ? `<div class="amt-mini"><b>${won(it.balance)}</b> 남음</div>` : ''}
       <div class="ex">~ ${fmt(it.expiry)}${it.extendable && !it.used ? ' · <b class="ext-mini">연장가능</b>' : ''}</div></div></button>`;
   }).join('');
 
@@ -299,6 +302,12 @@ function openDetail(id) {
     <div class="det-h">${catEmoji(it)} ${CAT[catOf(it)].name} · ${esc(it.brand || '브랜드 미입력')}</div>
     <div class="det-n">${esc(it.name || '상품명 미입력')}</div>
     <div class="det-d"><span class="dd ${dd.cls}">${dd.txt}</span><span>~ ${fmt(it.expiry)} 까지</span>${it.extendable ? '<span class="ext-tag">연장 가능</span>' : ''}</div>
+    ${it.isAmount ? `<div class="amt-box">
+      <div class="amt-row"><span>남은 금액</span><b>${won(it.balance)}</b><small>/ ${won(it.face)}</small></div>
+      <div class="amt-bar"><i style="width:${it.face ? Math.max(0, Math.min(100, it.balance / it.face * 100)) : 0}%"></i></div>
+      ${!it.used && it.balance > 0 ? '<button class="btn pri wide" id="detSpend">💳 일부 사용했어요</button>' : ''}
+      ${(it.uses || []).length ? `<ul class="amt-hist">${[...it.uses].reverse().map(u => `<li><span>${fmt(u.date)}</span><span>-${won(u.used)}</span><span>${won(u.left)} 남음</span></li>`).join('')}</ul>` : ''}
+    </div>` : ''}
     ${it.extendable && !it.used ? `<div class="ext-box">
       <button class="btn wide" id="detExtend">📅 유효기간 연장했어요</button>
       ${(it.extensions || []).length ? `<p class="hint">처음 유효기간 ${fmt(it.extensions[0].from)} · ${it.extensions.length}번 연장 (${it.extensions.map(x => `${fmt(x.from)} → ${fmt(x.to)}`).join(', ')})</p>` : '<p class="hint">카카오톡 선물하기 등에서 먼저 연장한 뒤 눌러서 새 날짜를 적어주세요.</p>'}
@@ -319,6 +328,7 @@ $('#detBody').addEventListener('click', async e => {
     try { await navigator.clipboard.writeText(it.code); toast('쿠폰 번호를 복사했어요'); } catch { toast('복사하지 못했어요'); }
   }
   if (e.target.id === 'detExtend') openExtend(it);
+  if (e.target.id === 'detSpend') openSpend(it);
   if (e.target.id === 'detDel') {
     if (!confirm(`'${GB.label(it)}' 기프티콘을 삭제할까요?`)) return;
     await GB.delItem(it.id);
@@ -338,6 +348,37 @@ $('#detCal').onclick = () => $('#calSheet').showModal();
 $('#calIcs').onclick = () => { const it = state.items.find(i => i.id === curId); $('#calSheet').close(); downloadICS([it], `${GB.label(it)}.ics`.replace(/[\\/:*?"<>|]/g, '')); };
 $('#calGoogle').onclick = () => { const it = state.items.find(i => i.id === curId); $('#calSheet').close(); window.open(googleCalURL(it), '_blank'); };
 $('#calCancel').onclick = () => $('#calSheet').close();
+
+/* ───────── 금액권 일부 사용 ───────── */
+function openSpend(it) {
+  $('#spendBal').textContent = won(it.balance);
+  $('#spendAmt').value = '';
+  $('#spendLeft').textContent = '';
+  $('#spendSheet').showModal();
+  $('#spendAmt').focus();
+}
+function spendPreview() {
+  const it = state.items.find(i => i.id === curId);
+  const n = toNum($('#spendAmt').value);
+  $('#spendLeft').textContent = n ? (n > it.balance ? '남은 금액보다 많아요' : `쓰고 나면 ${won(it.balance - n)} 남아요`) : '';
+}
+$('#spendAmt').addEventListener('input', spendPreview);
+$('#spendAll').onclick = () => { const it = state.items.find(i => i.id === curId); $('#spendAmt').value = it.balance; spendPreview(); };
+$('#spendCancel').onclick = () => $('#spendSheet').close();
+$('#spendSave').onclick = async () => {
+  const it = state.items.find(i => i.id === curId);
+  const n = toNum($('#spendAmt').value);
+  if (!n) return toast('쓴 금액을 넣어주세요');
+  if (n > it.balance) return toast('남은 금액보다 많아요');
+  it.balance -= n;
+  it.uses = [...(it.uses || []), { date: GB.todayStr(), used: n, left: it.balance }];
+  if (it.balance === 0) { it.used = true; it.usedAt = GB.todayStr(); }
+  await GB.putItem(it);
+  $('#spendSheet').close();
+  await reload();
+  openDetail(it.id);
+  toast(it.balance ? `${won(n)} 썼어요 · ${won(it.balance)} 남았어요` : '다 썼어요! 사용 완료로 옮겼어요 🎉');
+};
 
 /* ───────── 유효기간 연장 ───────── */
 function openExtend(it) {
@@ -391,6 +432,7 @@ $('#fCat').innerHTML = CATS.map(([id, name, emoji]) => `<label><input type="radi
 function setCatRadio(id) { const r = $(`#fCat input[value="${id}"]`); if (r) r.checked = true; }
 function autoCat() { if (!catTouched) setCatRadio(guessCat($('#fBrand').value.trim(), $('#fName').value.trim())); }
 $('#fCat').addEventListener('change', () => (catTouched = true));
+$('#fAmt').addEventListener('change', e => { $('#amtBox').hidden = !e.target.checked; if (e.target.checked) $('#fFace').focus(); });
 $('#fBrand').addEventListener('input', autoCat);
 $('#fName').addEventListener('input', autoCat);
 function addFiles(files) {
@@ -414,6 +456,10 @@ function openEdit(item, file) {
   $('#fCode').value = editing.code || '';
   $('#fMemo').value = editing.memo || '';
   $('#fExt').checked = !!editing.extendable;
+  $('#fAmt').checked = !!editing.isAmount;
+  $('#fFace').value = editing.face || '';
+  $('#fBal').value = editing.isAmount && editing.balance !== editing.face ? editing.balance : '';
+  $('#amtBox').hidden = !editing.isAmount;
   catTouched = !!CAT[editing.category];
   setCatRadio(catTouched ? editing.category : guessCat(editing.brand, editing.name));
   $('#editSkip').hidden = !queue.length;
@@ -447,7 +493,16 @@ $('#editForm').addEventListener('submit', async e => {
     memo: $('#fMemo').value.trim(),
     category: ($('#fCat input:checked') || {}).value || 'etc',
     extendable: $('#fExt').checked,
+    isAmount: $('#fAmt').checked,
   });
+  if (editing.isAmount) {
+    const face = toNum($('#fFace').value);
+    if (!face) { $('#fFace').focus(); return toast('금액권의 금액을 넣어주세요'); }
+    const balRaw = $('#fBal').value.trim();
+    const bal = balRaw === '' ? face : toNum(balRaw);
+    if (bal > face) { $('#fBal').focus(); return toast('남은 금액이 처음 금액보다 많아요'); }
+    editing.face = face; editing.balance = bal;
+  }
   if (!editing.expiry) { $('#fExpiry').focus(); return toast('유효기간을 입력해 주세요'); }
   await GB.putItem(editing);
   const dl = GB.daysLeft(editing.expiry);
@@ -499,6 +554,9 @@ async function runOCR(file) {
     if (r.name && !$('#fName').value) { $('#fName').value = r.name; filled.push('상품명'); }
     if (r.code && !$('#fCode').value) { $('#fCode').value = r.code; filled.push('번호'); }
     if (r.extendable && !$('#fExt').checked) { $('#fExt').checked = true; filled.push('연장 가능'); }
+    if (r.face && !$('#fFace').value) {
+      $('#fAmt').checked = true; $('#amtBox').hidden = false; $('#fFace').value = r.face; filled.push(`금액 ${won(r.face)}`);
+    }
     autoCat();
     msg.className = filled.length ? 'ocr ok' : 'ocr';
     msg.textContent = filled.length
@@ -558,6 +616,14 @@ function parseGifticon(raw) {
   for (const [name, rx] of BRANDS) if (rx.test(text) || rx.test(flat)) { res.brand = name; break; }
   // 카카오톡 선물하기 교환권이나 '연장' 안내가 있으면 연장 가능으로 표시
   if (/연장/.test(flat) || /카카오톡선물|kakaotalk|선물하기/i.test(flat)) res.extendable = true;
+  // 금액권: '금액권/상품권/잔액' 글자가 있으면 가장 큰 'OO,000원' 또는 'O만원'을 처음 금액으로
+  if (/금액권|상품권|기프트카드|잔액|모바일금액/.test(flat)) {
+    const amts = [];
+    for (const m of flat.matchAll(/(\d{1,3}(?:,\d{3})+|\d{4,7})원/g)) amts.push(toNum(m[1]));
+    for (const m of flat.matchAll(/(\d{1,3})만원/g)) amts.push(+m[1] * 10000);
+    const ok = amts.filter(n => n >= 1000 && n <= 1000000);
+    if (ok.length) res.face = Math.max(...ok);
+  }
 
   // 바코드/쿠폰 번호: 숫자 10~20자리 (띄어쓰기·하이픈 허용)
   const codes = (text.match(/\d[\d -]{8,26}\d/g) || [])
@@ -566,8 +632,8 @@ function parseGifticon(raw) {
   if (codes.length) res.code = codes.sort((a, b) => b.length - a.length)[0];
 
   // 상품명: 안내 문구가 아닌 한글 줄 중 브랜드가 들어간 줄 → 없으면 첫 줄
-  const skip = /유효|기간|만료|교환|사용처|주문|바코드|번호|선물|보낸|받는|발신|수신|일시|구매|결제|금액|안내|유의|주의|매장|문의|고객|약관|환불|취소|연장|http|www|카카오|kakao|기프티|\d{4}[.\-/]/i;
-  const cands = lines.filter(l => /[가-힣]{2,}/.test(l) && l.length <= 40 && !skip.test(l) && (l.match(/[가-힣A-Za-z]/g) || []).length / l.length > 0.5);
+  const skip = /유효|기간|만료|교환|사용처|주문|바코드|번호|선물|보낸|받는|발신|수신|일시|구매|결제|안내|유의|주의|매장|문의|고객|약관|환불|취소|연장|http|www|카카오|kakao|기프티|\d{4}[.\-/]/i;
+  const cands = lines.filter(l => /[가-힣]{2,}/.test(l) && l.length <= 40 && !skip.test(l) && (l.match(/[가-힣A-Za-z]/g) || []).length / l.length > 0.4);
   const brandRx = res.brand && BRANDS.find(b => b[0] === res.brand)[1];
   const withBrand = brandRx && cands.find(l => brandRx.test(l) && l.replace(/\s/g, '').length > res.brand.length + 2);
   const other = cands.find(l => !(brandRx && brandRx.test(l) && l.replace(/\s/g, '').length <= res.brand.length + 2));

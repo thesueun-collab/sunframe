@@ -127,6 +127,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
 .memo{white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px;border:1px solid var(--line)}
 .ext-tag{font-size:.75rem;font-weight:700;color:var(--accent-d);background:var(--soft);border-radius:999px;padding:2px 8px}
 .ext-box{margin-bottom:12px}.ext-box .hint{margin:6px 2px 0}
+.amt-mini{font-size:.8rem;color:var(--accent-d);margin-top:2px}.amt-mini b{font-size:.9rem}
+.amt-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.amt-row{display:flex;align-items:baseline;gap:6px}.amt-row span{flex:1;color:var(--sub);font-size:.88rem}.amt-row b{font-size:1.35rem}.amt-row small{color:var(--sub)}
+.amt-bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.amt-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.amt-hist{list-style:none;margin:0;padding:0;font-size:.85rem}.amt-hist li{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.amt-hist li span:first-child{flex:1;color:var(--sub)}.amt-hist li span:nth-child(2){color:var(--red);font-weight:700}
+#spendAmt{font-size:1.2rem;font-weight:700}
 .ext-mini{color:var(--accent-d);font-weight:700}
 .ext-chk{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:.9rem}
 .ext-chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
@@ -265,6 +272,13 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
         <button type="button" data-add="365">+1년</button>
       </div>
       <label class="ext-chk"><input type="checkbox" id="fExt"> <span><b>유효기간 연장이 되는 기프티콘이에요</b><br><small>카카오톡 선물하기 등 · 만료가 다가오면 연장하라고 알려드려요</small></span></label>
+      <label class="ext-chk"><input type="checkbox" id="fAmt"> <span><b>금액권이에요</b><br><small>나눠서 쓸 수 있어요 · 남은 금액을 관리해요</small></span></label>
+      <div id="amtBox" hidden>
+        <label class="l">금액 <small>(처음 금액)</small></label>
+        <input class="f" id="fFace" inputmode="numeric" placeholder="예) 30000">
+        <label class="l">남은 금액 <small>(이미 일부 썼다면)</small></label>
+        <input class="f" id="fBal" inputmode="numeric" placeholder="안 썼으면 비워두세요">
+      </div>
       <label class="l">브랜드 / 교환처</label>
       <input class="f" id="fBrand" placeholder="예) 스타벅스" list="brandList" autocomplete="off">
       <datalist id="brandList"></datalist>
@@ -294,6 +308,17 @@ input.f:focus,textarea.f:focus{outline:2px solid var(--accent);border-color:tran
       <button class="btn pri" id="detUse">사용 완료</button>
     </div>
   </div>
+</dialog>
+
+<!-- 금액권 일부 사용 -->
+<dialog id="spendSheet" class="sheet">
+  <h3>얼마 썼어요?</h3>
+  <p class="hint" style="margin-top:-6px">지금 남은 금액 <b id="spendBal"></b></p>
+  <input class="f" id="spendAmt" inputmode="numeric" placeholder="예) 4500">
+  <div class="quick"><button type="button" id="spendAll">남은 금액 전부</button></div>
+  <p class="hint" id="spendLeft" style="min-height:1.2em"></p>
+  <button class="btn pri wide" id="spendSave">저장</button>
+  <button class="btn ghost wide" id="spendCancel">닫기</button>
 </dialog>
 
 <!-- 유효기간 연장 -->
