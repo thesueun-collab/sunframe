@@ -27,3 +27,11 @@
 ## 2026-10-30 작업
 - `?spot=itaewon` 프레임 이름: Supabase `spots` 의 itaewon 줄을 `홍대 Hongdae` / `서울 마포구` 로 변경 (주소·QR·통계 코드는 itaewon 그대로)
 - 끄트머리체 서브셋(`assets/fonts/nanum-ggeuteumeori-sub.woff2`)에 '홍', '대' 추가 → Production 배포 dpl_2u2jSUixr
+
+## 2026-11-01 ~ 12-15 작업
+- 11-01 종료 화면 인스타그램 버튼 작게 (다른 PC 세션, 이때부터 GitHub `thesueun-collab/sunframe` 연결)
+- 11-07 새 명소 `surfpik`(동산해변, 강원 양양): 하단 왼쪽에 SURF:PIK 로고 + 그 아래 '동산해변'(계정 글씨 줄 높이), 날짜 20 아래로
+- 11-07 동산해변 포스터 시안(try free photobooth, 빈티지 필름 느낌, surfpik QR) — 이미지 파일로만 전달, 저장소에는 없음
+- 11-10 surfpik 전용 스티커: 말풍선 4개(오늘서핑·오늘파도·맛있다·샤갈) 맨 위 + 기본 바다 스티커 16개
+- 12-15 카페폭포 스티커 맨 위에 SDM 새 캐릭터 2개 추가, STICKER_V 5
+- 12-15 CLAUDE.md(작업 안내) 추가 — 핸드폰 등 새 세션에서 바로 이어서 작업할 수 있게
