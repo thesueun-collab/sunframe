@@ -57,8 +57,38 @@ function track(type, ref = '') {
 }
 track('visit');
 
+// 시작 화면(이태원 외): 폴라로이드 사진 한 장(assets/start-bg.jpg)에 카메라 스티커(start-camera.png)가 시작 버튼.
+// 배경에서는 카메라를 지워 두었고, 버튼을 사진 속 원래 자리에 정확히 겹쳐 놓는다
+const POLAROID_START = !IS_ITAEWON;
+const PS_W = 1152, PS_H = 2048, PS_CAM = { x: 452, y: 1237, w: 247, h: 160 };   // 사진 크기와 카메라 자리(px)
+function layoutPolaroidStart() {
+  const start = document.getElementById('screen-start'), btn = document.getElementById('start-btn');
+  if (!start || !btn) return;
+  const W = start.clientWidth || window.innerWidth, H = start.clientHeight || window.innerHeight;
+  // 세로 화면은 꽉 채우고(cover), 가로로 넓은 화면은 폴라로이드가 잘리지 않게 전체를 보여 줌(contain)
+  const s = W / H > 0.7 ? Math.min(W / PS_W, H / PS_H) : Math.max(W / PS_W, H / PS_H);
+  const ox = (W - PS_W * s) / 2, oy = (H - PS_H * s) / 2;
+  start.style.backgroundSize = `${PS_W * s}px ${PS_H * s}px`;
+  start.style.backgroundPosition = `${ox}px ${oy}px`;
+  Object.assign(btn.style, { left: ox + PS_CAM.x * s + 'px', top: oy + PS_CAM.y * s + 'px', width: PS_CAM.w * s + 'px', height: PS_CAM.h * s + 'px' });
+}
+
 (function initStart() {
-  document.getElementById('start-btn').addEventListener('click', () => startCamera());
+  const btn = document.getElementById('start-btn');
+  if (!POLAROID_START) { btn.addEventListener('click', () => startCamera()); return; }
+  layoutPolaroidStart();
+  window.addEventListener('resize', layoutPolaroidStart);
+  // 카메라를 누르면 '딸깍': 눌렸다 튀어 오르며 렌즈에서 플래시가 번쩍(약 0.3초), 그다음 카메라 화면으로
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let busy = false;
+  btn.addEventListener('click', () => {
+    if (busy) return;
+    if (reduce) { startCamera(); return; }
+    busy = true;
+    try { navigator.vibrate && navigator.vibrate(12); } catch (e) { /* 진동 없는 기기 */ }
+    btn.classList.remove('snap'); void btn.offsetWidth; btn.classList.add('snap');
+    setTimeout(() => { busy = false; btn.classList.remove('snap'); startCamera(); }, 320);
+  });
 })();
 
 // 시작 버튼 위치: 사진 속 서퍼 실루엣 아래 끝(사진 높이의 58.5%) + 18px. 사진 크기 상수만 써서 로드 전/reduced-motion 에도 동작
@@ -112,7 +142,7 @@ if (IS_ITAEWON) {
 }
 
 (function sea() {
-  if (IS_ITAEWON) return;   // 이태원: 바다 사진 내려받기·반짝임 없음
+  if (IS_ITAEWON || POLAROID_START) return;   // 이태원: 바다 사진 내려받기·반짝임 없음. 폴라로이드 시작 화면도 반짝임 없음
   const PHOTO = 'assets/bg-sea.jpg', POS_Y = 0.4;       // CSS background-position: center 40% 와 동일
   const MAP_W = 160;
   const canvas = document.getElementById('sea');
