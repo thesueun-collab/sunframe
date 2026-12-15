@@ -1,5 +1,21 @@
 [
   {
+    "id": "sdm-01-bird",
+    "file": "sdm-01-bird.png",
+    "w": 294,
+    "h": 309,
+    "ko": "SDM 새",
+    "en": "SDM Bird"
+  },
+  {
+    "id": "sdm-02-bird-love",
+    "file": "sdm-02-bird-love.png",
+    "w": 309,
+    "h": 220,
+    "ko": "하트 새",
+    "en": "Bird with Hearts"
+  },
+  {
     "id": "01-tree",
     "file": "01-tree.png",
     "w": 300,
