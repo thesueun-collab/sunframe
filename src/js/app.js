@@ -525,9 +525,9 @@ function getCropRect(video) {
 
 // ---- 3단계: 거치대용 자동 촬영 6장 ----
 const SHOT_TOTAL = 6;
-// 테스트용: ?fast=1 이면 첫 카운트다운 3초, 사진 간 1초 (평소 10초 / 5초)
+// 테스트용: ?fast=1 이면 준비 1초, 사진 간 1초 (평소 준비 3초 / 5초)
 const FAST = new URLSearchParams(location.search).get('fast') === '1';
-const FIRST_SEC = FAST ? 3 : 10, SHOT_SEC = FAST ? 1 : 5;
+const FIRST_SEC = FAST ? 1 : 3, SHOT_SEC = FAST ? 1 : 5;
 const MAX_W = 1440;                       // 저장 사진 가로 최대
 const shots = [];                         // 찍은 사진 {blob, url, width, height}
 let shooting = false;                     // 촬영 진행 중 (중복 탭 무시용)
@@ -612,6 +612,7 @@ function showCount(n, prep) {
     }
     prepLabelEl.hidden = !prep;
   }
+  if (prep) { countdownEl.hidden = true; return; }   // 준비 시간은 숫자 없이 안내 띠만 (숫자가 헷갈린다는 의견)
   countdownEl.textContent = n;
   countdownEl.hidden = false;
   if (!reduceMotion && countdownEl.animate && prep) {
@@ -763,7 +764,7 @@ function onCameraReady() {
   countdown(FIRST_SEC, id, () => {
     hideCount(); showGoAlert();
     later(() => { if (id !== shootRun) return; hideGoAlert(); runShot(id); }, ALERT_MS);
-  }, { silent: true, prep: true });   // 처음 10초(뒤로 물러날 시간) 후 사진마다 5초
+  }, { silent: true, prep: true });   // 처음 3초(안내만, 숫자 없음) 후 사진마다 5초
 }
 
 // 촬영 중 탭이 숨겨지면 멈추고 준비 상태로 되돌림 (카메라는 유지)
