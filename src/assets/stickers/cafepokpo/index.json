@@ -4,16 +4,16 @@
     "file": "sdm-01-bird.png",
     "w": 294,
     "h": 309,
-    "ko": "SDM 새",
-    "en": "SDM Bird"
+    "ko": "서치",
+    "en": "Seochi"
   },
   {
     "id": "sdm-02-bird-love",
     "file": "sdm-02-bird-love.png",
     "w": 309,
     "h": 220,
-    "ko": "하트 새",
-    "en": "Bird with Hearts"
+    "ko": "하트 서치",
+    "en": "Heart Seochi"
   },
   {
     "id": "01-tree",
