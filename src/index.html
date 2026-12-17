@@ -147,8 +147,12 @@
       <p class="wait-text"><span class="ko">만드는 중<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span><span class="en" lang="en">Making your photo…</span></p>
     </div>
     <div id="result-done" class="result-done" hidden>
-      <h2 class="sel-title"><span class="ko">완성됐어요!</span><span class="en" lang="en">Your photo is ready</span></h2>
-      <canvas id="result-canvas" class="result-canvas" role="img" aria-label="완성된 네 컷 사진 Your finished photo"></canvas>
+      <h2 class="sel-title"><span class="t-done"><span class="ko">완성됐어요!</span><span class="en" lang="en">Your photo is ready</span></span><span class="t-print" aria-hidden="true"><span class="ko">사진 나오는 중<span class="dots"><i>.</i><i>.</i><i>.</i></span></span><span class="en" lang="en">Printing your photo…</span></span></h2>
+      <!-- 포토부스처럼 위쪽 출구(print-slot)에서 사진이 내려옴 -->
+      <div class="print-box">
+        <div class="print-slot" aria-hidden="true"></div><div class="print-slit" aria-hidden="true"></div>
+        <div class="print-clip"><canvas id="result-canvas" class="result-canvas" role="img" aria-label="완성된 네 컷 사진 Your finished photo"></canvas></div>
+      </div>
       <div class="sel-btns">
         <button id="result-save" type="button" class="next" disabled>사진 저장 <span class="en" lang="en">Save photo</span></button>
         <p id="result-note" class="result-note" aria-live="polite"></p>

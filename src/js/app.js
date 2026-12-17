@@ -1785,7 +1785,7 @@ function previewBox() {
   const par = resultDone.parentElement, cs = getComputedStyle(par);
   const availW = par.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   const vh = window.innerHeight;
-  const maxH = Math.min(vh * 0.64, vh - 250);
+  const maxH = Math.min(vh * 0.64, vh - 264);   // 264 = 고정 요소 250 + 사진 출구 자리 14
   const cssW = Math.max(1, Math.min(availW > 0 ? availW : window.innerWidth, 460, maxH / 3));
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   // 캔버스 점 개수와 화면 표시 크기를 정확히 1:1 로: 점 개수(정수)를 먼저 정하고 CSS 크기를 거기서 역산
@@ -1869,6 +1869,7 @@ function clearResult() {
   resultCanvas.width = resultCanvas.height = 0; resultCanvas.style.width = resultCanvas.style.height = '';
   previewTw = 0; previewRedo++;
   resultSave.disabled = true;
+  resultDone.classList.remove('printing');
   adWatched = false; closeAd();
   if (result) URL.revokeObjectURL(result.url);
   result = null;
@@ -1909,7 +1910,16 @@ async function startResult() {
     preview.width = preview.height = 0;
   }
   resultWait.hidden = true; resultDone.hidden = false;
-  resultSave.disabled = false;
+  if (reduceMotion || !preview) { resultSave.disabled = false; return; }
+  // 포토부스처럼 사진이 출구에서 내려오는 연출. 끝나야 저장 버튼이 켜짐
+  resultDone.classList.add('printing');
+  const finish = () => {
+    if (run !== resultRun) return;
+    resultDone.classList.remove('printing');
+    resultSave.disabled = false;
+  };
+  resultCanvas.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, 3600);                                           // animationend 가 안 오는 경우 대비
 }
 
 function showSaveNote(desktop) {
